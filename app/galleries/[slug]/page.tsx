@@ -61,6 +61,7 @@ export default async function SlugPage({
       </main>
       <aside className="artwork-inquiry my-10 border-t border-current/20 py-8 text-center">
         <a className="inline-flex rounded-full border border-current px-7 py-3 font-medium transition hover:opacity-70" href="mailto:augustehang@gmail.com">Inquire about this artwork · 作品咨询</a>
+        <a className="inline-flex rounded-full border border-current px-7 py-3 font-medium transition hover:opacity-70 mt-3 sm:mt-0 sm:ml-3" href="https://instagram.com/ha.ng2512?igshid=MzRlODBiNWFlZA==" target="_blank" rel="noopener noreferrer">Instagram</a>
         <div className="mt-6"><Link href="/galleries" className="underline underline-offset-4">Back to galleries · 返回展厅</Link></div>
       </aside>
     </div>
