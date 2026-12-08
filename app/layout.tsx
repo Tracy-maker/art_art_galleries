@@ -8,8 +8,8 @@ import Head from "next/head";
 
 
 export const metadata: Metadata = {
-  title: "Melbourne Art Gallery August Gao",
-  description: "August Gao artist, sell art gallery",
+  title: "August Gao · Art Salon",
+  description: "Original oil paintings, art education and personal studio of August Gao in Melbourne.",
   icons: { icon: "/salon-mark.svg" },
 };
 
@@ -22,13 +22,13 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="August Gao artist, sell art gallery" />
-        <meta property="og:title" content="Melbourne Art Gallery August Gao" />
-        <meta property="og:description" content="August Gao artist, sell art gallery" />
+        <meta name="description" content="Original oil paintings, art education and personal studio of August Gao in Melbourne." />
+        <meta property="og:title" content="August Gao · Art Salon" />
+        <meta property="og:description" content="Original oil paintings, art education and personal studio of August Gao in Melbourne." />
         <meta property="og:url" content="https://art-art-galleries.vercel.app/" />
         <meta property="og:type" content="website" />
-        <meta name="twitter:title" content="Melbourne Art Gallery August Gao" />
-        <meta name="twitter:description" content="August Gao artist, sell art gallery" />
+        <meta name="twitter:title" content="August Gao · Art Salon" />
+        <meta name="twitter:description" content="Original oil paintings, art education and personal studio of August Gao in Melbourne." />
         <link rel="canonical" href="https://art-art-galleries.vercel.app/" />
         <link rel="icon" href="/salon-mark.svg" type="image/svg+xml" />
       </Head>
