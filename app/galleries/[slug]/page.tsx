@@ -52,7 +52,7 @@ export default async function SlugPage({
         </div>
       </header>
 
-      <div className="detail-content">
+      <p className="zh original-note text-center">以下为艺术家原始作品介绍</p><div className="detail-content">
         <article className="artwork-text">
           <PortableText
             value={data.content}

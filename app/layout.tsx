@@ -10,6 +10,7 @@ import Head from "next/head";
 export const metadata: Metadata = {
   title: "Melbourne Art Gallery August Gao",
   description: "August Gao artist, sell art gallery",
+  icons: { icon: "/salon-mark.svg" },
 };
 
 export default function RootLayout({
@@ -29,7 +30,7 @@ export default function RootLayout({
         <meta name="twitter:title" content="Melbourne Art Gallery August Gao" />
         <meta name="twitter:description" content="August Gao artist, sell art gallery" />
         <link rel="canonical" href="https://art-art-galleries.vercel.app/" />
-        <link rel="icon" href="/art.svg" type="image/svg+xml" />
+        <link rel="icon" href="/salon-mark.svg" type="image/svg+xml" />
       </Head>
       <body
         suppressHydrationWarning={true}
