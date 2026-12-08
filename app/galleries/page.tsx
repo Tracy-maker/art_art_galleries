@@ -1,4 +1,3 @@
-import { EnvelopeIcon } from "@heroicons/react/20/solid";
 import Link from "next/link";
 import { client } from "../lib/sanity";
 import Image from "next/image";
@@ -18,52 +17,7 @@ async function getData() {
   return data;
 }
 
-export default async function galleries() {
-  const data = (await getData()) as gallery[];
- 
-  return (
-    <div className="divide-y divide-gray-200 dark:divide-gray-700">
-      <div className="space-y-2 pt-6 pb-8 md:space-y-5">
-        <div className="flex font-custom leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-lg sm:leading-10 md:text-xl md:leading-13">
-          Greetings to my art sanctuary! Should any piece stir your soul, a
-          simple email will bridge our worlds. Let our artistic dialogue begin.
-          <Link href="mailto:augustehang@gmail.com" target="_email">
-            <EnvelopeIcon className="w-12 h-12 text-blue-500" />
-          </Link>
-        </div>
-      </div>
-      <div className="grid gap-y-8 sm:gap-6 sm:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-10 pt-8">
-        {data.map((gallery) => (
-          <article
-            key={gallery._id}
-            className="overflow-hidden dark:border-zinc-600 rounded-lg border border-gray-100 bg-white shadow-lg dark:bg-black dark:shadow-gray-700 shadow-blue-100"
-          >
-            <div className="h-56 w-full relative">
-              <Image
-                fill
-                src={gallery.imageUrl}
-                alt="Image of Project"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <Link href={`/galleries/${gallery.slug.current}`} prefetch>
-              <div className="p-4 sm:p-6">
-                <div>
-                  <p className="text-base font-medium leading-6 text-blue-900">
-                    {new Date(gallery._createdAt).toISOString().split("T")[0]}
-                  </p>
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-                    {gallery.title}
-                  </h3>
-                </div>
-                <p className="line-clamp-3 mt-2 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-                  {gallery.overview}
-                </p>
-              </div>
-            </Link>
-          </article>
-        ))}
-      </div>
-    </div>
-  );
+export default async function galleries(){
+ const data=(await getData()) as gallery[];
+ return <section className="exhibition"><header className="exhibition-intro"><p className="eyebrow">AUGUST GAO · 高航</p><h1><span className="en">The Gallery</span><span className="zh">艺术展厅</span></h1><p><span className="en">Greetings to my art sanctuary! Should any piece stir your soul, a simple email will bridge our worlds. Let our artistic dialogue begin.</span><span className="zh">欢迎来到我的艺术天地！如果有作品触动了你的心灵，欢迎通过邮件与我交流，开启一段艺术对话。</span></p><a href="mailto:augustehang@gmail.com" className="gallery-cta"><span className="en">Contact the artist</span><span className="zh">联系艺术家</span></a></header><div className="exhibition-grid">{data.map((g,i)=><article key={g._id} className="exhibit"><Link href={`/galleries/${g.slug.current}`} className="exhibit-link"><div className="painting-wall"><div className="painting-frame">{g.imageUrl&&<Image fill src={g.imageUrl} alt={g.title} sizes="(max-width: 680px) 92vw, (max-width: 1100px) 45vw, 33vw" className="painting"/>}</div></div><div className="exhibit-label"><span className="eyebrow">{String(i+1).padStart(2,"0")} · {new Date(g._createdAt).toISOString().split("T")[0]}</span><h2>{g.title}</h2><p>{g.overview}</p><span className="view-art"><span className="en">View artwork</span><span className="zh">欣赏作品</span> →</span></div></Link></article>)}</div></section>
 }
