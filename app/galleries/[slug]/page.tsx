@@ -2,6 +2,7 @@ import { client } from "@/app/lib/sanity";
 import { gallery } from "../../lib/interface";
 import { PortableText } from "@portabletext/react";
 import Image from "next/image";
+import Link from "next/link";
 import { urlFor } from "@/app/lib/sanityImageUrl";
 
 async function getData(slug: string) {
@@ -27,10 +28,10 @@ export default async function SlugPage({
           <Image
             src={urlFor(value).url()}
             alt="Gallery Image"
-            className="rounded-lg"
+            className="artwork-image shadow-xl"
             width={800}
             height={800}
-            objectFit="cover"
+            style={{ width: "auto", height: "auto", maxWidth: "100%", objectFit: "contain" }}
           />
         </div>
       ),
@@ -38,8 +39,8 @@ export default async function SlugPage({
   };
 
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-      <header className="pt-6 pb-6 text-center">
+    <div className="artwork-detail container mx-auto px-4 sm:px-6 lg:px-8">
+      <header className="pt-10 pb-8 text-center">
         <div className="space-y-1">
           <p className="text-base font-medium leading-6 text-blue-500">
             {new Date(data._createdAt).toISOString().split("T")[0]}
@@ -58,6 +59,10 @@ export default async function SlugPage({
           />
         </article>
       </main>
+      <aside className="artwork-inquiry my-10 border-t border-current/20 py-8 text-center">
+        <a className="inline-flex rounded-full border border-current px-7 py-3 font-medium transition hover:opacity-70" href="mailto:augustehang@gmail.com">Inquire about this artwork · 作品咨询</a>
+        <div className="mt-6"><Link href="/galleries" className="underline underline-offset-4">Back to galleries · 返回展厅</Link></div>
+      </aside>
     </div>
   );
 }
