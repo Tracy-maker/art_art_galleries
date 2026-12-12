@@ -1,70 +1,55 @@
-import { client } from "@/app/lib/sanity";
-import { gallery } from "../../lib/interface";
 import { PortableText } from "@portabletext/react";
+import type { PortableTextComponents } from "@portabletext/react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { urlFor } from "@/app/lib/sanityImageUrl";
+import { getPublicArtwork } from "@/app/lib/publicSalon";
+import { artworkAvailability, artworkFacts, artworkPath } from "@/app/lib/salonPresentation";
+import { ArtworkStatus } from "@/app/components/ArtworkTile";
+import ArtworkLighting from "@/app/components/ArtworkLighting";
+import ArtworkMetrics from "@/app/components/ArtworkMetrics";
 
-async function getData(slug: string) {
-  const query = `*[_type == "gallery" && slug.current == $slug][0]`;
+export default async function ArtworkDetailPage({params}: {params: Promise<{slug: string}>}) {
+  let art: Awaited<ReturnType<typeof getPublicArtwork>>;
+  try { art = await getPublicArtwork((await params).slug); }
+  catch { return <section className="salon-page salon-lead"><h1>Artwork unavailable</h1>
+    <p>The collection couldn’t load just now. Please try again shortly.</p><Link className="salon-text-link" href="/galleries">← Back to works</Link></section>; }
+  if (!art) notFound();
 
-  const data = await client.fetch(query, { slug });
-
-  return data;
-}
-
-export default async function SlugPage({
-  params,
-}: {
-  params: { slug: string };
-}) {
-  const data = (await getData(params.slug)) as gallery;
-  if (!data) notFound();
-
-  const PortableTextComponent = {
+  const work = art;
+  const metrics = process.env.GAO_ANON_METRICS_ENABLED === "true" && process.env.GAO_STUDIO_ENABLED === "true";
+  const inquiries = process.env.GAO_INQUIRIES_ENABLED === "true" && process.env.GAO_STUDIO_ENABLED === "true";
+  const sold = artworkAvailability(work.availability) === "sold";
+  const body: PortableTextComponents = {
     types: {
-      image: ({ value }: { value: any }) => (
-        <div className="detail-frame">
-          <Image
-            src={urlFor(value).url()}
-            alt={value.alt || data.title}
-            className="artwork-image shadow-xl"
-            width={800}
-            height={800}
-            style={{ width: "auto", height: "auto", maxWidth: "100%", objectFit: "contain" }}
-          />
-        </div>
-      ),
+      image: ({value}) => value?.asset
+        ? <figure className="salon-original-image"><Image src={urlFor(value).url()} alt={value.alt || work.title} width={900} height={900} sizes="(max-width: 780px) 92vw, 900px" /></figure>
+        : null,
     },
   };
 
-  return (
-    <div className="artwork-detail container mx-auto px-4 sm:px-6 lg:px-8">
-      <header className="pt-10 pb-8 text-center">
-        <div className="space-y-1">
-          <p className="eyebrow">
-            {new Date(data._createdAt).toISOString().split("T")[0]}
-          </p>
-          <h1 className="detail-title">
-            {data.title}
-          </h1>
-        </div>
-      </header>
-
-      <p className="zh original-note text-center">以下为艺术家原始作品介绍</p><div className="detail-content">
-        <article className="artwork-text">
-          <PortableText
-            value={data.content}
-            components={PortableTextComponent}
-          />
-        </article>
+  return <article className="salon-page">
+    {metrics && <ArtworkMetrics artworkId={work._id} />}
+    <Link className="salon-back" href="/galleries">← Back to works</Link>
+    <div className="salon-detail-grid">
+      <ArtworkLighting work={{title: work.title, imageUrl: work.imageUrl}} />
+      <div className="salon-detail-info">
+        <p className="salon-kicker">Original oil painting</p>
+        <h1>{work.title}</h1>
+        <ArtworkStatus work={work} />
+        <dl className="salon-facts">{artworkFacts(work).map(({label,value}) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        {sold
+          ? <div className="salon-notice"><p>This painting has been sold.</p><Link href="/galleries" className="salon-text-link">Explore other works →</Link></div>
+          : inquiries && <><Link href={artworkPath(work.slug)+"/inquiry"} className="salon-button salon-button-primary">Ask about this painting ↗</Link>
+            <p className="salon-inquiry-hint">Your message goes to the artist’s private inbox.</p></>}
       </div>
-      <aside className="artwork-inquiry my-10 border-t border-current/20 py-8 text-center">
-        <a className="inline-flex rounded-full border border-current px-7 py-3 font-medium transition hover:opacity-70" href="mailto:augustehang@gmail.com"><span className="en">Inquire about this artwork</span><span className="zh">作品咨询</span></a>
-        <a className="inline-flex rounded-full border border-current px-7 py-3 font-medium transition hover:opacity-70 mt-3 sm:mt-0 sm:ml-3" href="https://instagram.com/ha.ng2512?igshid=MzRlODBiNWFlZA==" target="_blank" rel="noopener noreferrer">Instagram</a>
-        <div className="mt-6"><Link href="/galleries" className="underline underline-offset-4"><span className="en">Back to galleries</span><span className="zh">返回展厅</span></Link></div>
-      </aside>
     </div>
-  );
+    {(work.overview || work.content?.length) && <section className="salon-band salon-description">
+      <h2>About the work</h2>
+      {work.overview && <p>{work.overview}</p>}
+      {!!work.content?.length && <div className="salon-original-copy"><PortableText value={work.content} components={body} /></div>}
+    </section>}
+    {metrics && <details className="salon-metrics-notice"><summary>About viewing statistics</summary><p>We count artwork views and viewing time in total. These counts don’t use cookies or visitor IDs.</p></details>}
+  </article>;
 }

@@ -1,20 +1,29 @@
-import Image from "next/image";
 import Link from "next/link";
-import {client} from "./lib/sanity";
-import {gallery} from "./lib/interface";
 import SalonStage from "./components/SalonStage";
-async function selectedWorks(){
- try{return (await client.fetch(`*[_type == "gallery" && defined(image.asset) && defined(slug.current)] | order(_createdAt desc)[0...5] {title,overview,_id,"imageUrl":image.asset->url,slug,_createdAt}`)) as gallery[];}catch{return [] as gallery[];}
-}
-export default async function Home(){
- const works=await selectedWorks();
- return <div className="reference-home">
- <SalonStage works={works}/>
- <section className="salon-artist" id="artist"><div className="salon-portrait"><Image src="https://i.ibb.co/pLtDPwp/image.png" alt="August Gao" width={500} height={700} sizes="(max-width: 720px) 85vw, 40vw" className="salon-portrait-image"/></div><div className="salon-artist-copy"><p className="eyebrow"><span className="en">THE ARTIST</span><span className="zh">关于画家</span></p><h2><span className="en">August Gao</span><span className="zh">高航</span></h2><p className="salon-script"><span className="en">Artist &amp; educator</span><span className="zh">画家与艺术教育者</span></p><p><span className="en">Art offers a different way to look at the familiar. Through painting and teaching, I invite you to take a closer look.</span><span className="zh">艺术让我们重新审视熟悉的世界。我希望通过创作与教学，邀请你在光影与色彩中多停留片刻。</span></p><a href="#artist-story" className="gallery-cta"><span className="en">Meet the artist</span><span className="zh">了解画家</span> <span aria-hidden="true">→</span></a></div></section>
- {works.length>0&&<section className="salon-selection"><header className="selection-heading"><div><p className="eyebrow"><span className="en">THE COLLECTION</span><span className="zh">作品收藏</span></p><h2><span className="en">Selected works</span><span className="zh">精选作品</span></h2></div><Link href="/galleries" className="view-art"><span className="en">Explore all works</span><span className="zh">浏览全部作品</span> →</Link></header><div className="salon-selection-grid">{works.slice(0,3).map(g=><Link className="selection-work" key={g._id} href={`/galleries/${g.slug.current}`}><div className="selection-image ornate-frame"><div className="selection-canvas"><Image fill src={g.imageUrl} alt={g.title} sizes="(max-width: 680px) 90vw, 30vw" className="painting"/></div></div><h3>{g.title}</h3><span className="view-art"><span className="en">View artwork</span><span className="zh">欣赏作品</span> →</span></Link>)}</div></section>}
-  <section className="artist-story" id="artist-story"><div><p className="eyebrow"><span className="en">MEET THE ARTIST</span><span className="zh">关于艺术家</span></p><h2><span className="en">Life through a painter’s eyes.</span><span className="zh">以画家的眼睛，<br/>看世界。</span></h2></div><div className="story-copy">
- <p><span className="en">I’m August Gao, an artist and educator. I graduated from Lu Xun Academy of Fine Arts in 2015 and completed my Master of Fine Art at RMIT in 2021. Since 2016, I have been teaching art and helping aspiring artists find their own creative voices.</span><span className="zh">我是高航，一名艺术家与艺术教育者。2015年毕业于鲁迅美术学院，2021年获得皇家墨尔本理工大学（RMIT）纯艺术硕士学位。自2016年起，我从事艺术教育，陪伴热爱艺术的人找到属于自己的表达方式。</span></p>
- <p><span className="en">I believe art can change the way we see, stir our emotions and bring new meaning to everyday life. Whether you are looking for a painting to live with or guidance on your own creative journey, I would love to hear from you.</span><span className="zh">我相信艺术能改变我们观察世界的方式，触动情感，也为平凡的生活赋予新的意义。无论你正在寻找一幅想要珍藏的画，还是希望在自己的创作旅程中获得指导，都欢迎与我交流。</span></p>
- <div className="contact-links"><a href="mailto:augustehang@gmail.com"><span className="en">Get in touch</span><span className="zh">联系艺术家</span></a><a href="https://instagram.com/ha.ng2512?igshid=MzRlODBiNWFlZA==" target="_blank" rel="noopener noreferrer">Instagram</a></div></div></section>
- </div>
+import ArtworkTile from "./components/ArtworkTile";
+import { listPublicArtwork } from "./lib/publicSalon";
+
+export default async function Home() {
+  let works: Awaited<ReturnType<typeof listPublicArtwork>> = [];
+  let unavailable = false;
+  try { works = await listPublicArtwork(); }
+  catch { unavailable = true; }
+  const shown = works.filter(work => work.imageUrl).slice(0, 5);
+  return <div className="salon-page">
+    {/* Seasonal copy is always sourced from the published collection. */}
+    <SalonStage works={shown} />
+    {unavailable && <p role="status" className="salon-notice">The collection couldn’t load just now. Please try again shortly.</p>}
+    <section className="salon-band" aria-labelledby="more-heading">
+      <p className="salon-kicker">The collection</p>
+      <h2 id="more-heading">More from the salon</h2>
+      {works.length > 1 && <div className="salon-grid salon-grid-preview">{works.slice(1, 4).map(work => <ArtworkTile key={work._id} work={work} />)}</div>}
+      <Link href="/galleries" className="salon-text-link">Browse all works →</Link>
+    </section>
+    <section className="salon-band" id="artist" aria-label="Meet the artist">
+      <span id="artist-story" />
+      <p className="salon-kicker">Artist &amp; educator</p>
+      <h2>August Gao</h2>
+      <Link href="/artist" className="salon-text-link">Meet the artist →</Link>
+    </section>
+  </div>;
 }
