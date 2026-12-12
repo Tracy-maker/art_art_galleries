@@ -1,8 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
-import { applicationDefault, cert, getApps, initializeApp, type ServiceAccount } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import type { ServiceAccount } from 'firebase-admin/app';
 import { createHmac } from 'node:crypto';
 import { client } from '../sanity';
 
@@ -13,9 +11,11 @@ export class StudioError extends Error {
  constructor(message:string, readonly status:number) { super(message); }
 }
 const disabled=()=>new StudioError('This studio is not configured yet.',503);
-function admin() {
+async function admin() {
  const projectId=process.env.GAO_FIREBASE_PROJECT_ID;
  if(!projectId||projectId==='weather-auth-development'||process.env.GAO_STUDIO_ENABLED!=='true')throw disabled();
+ // Do not initialize or import private services for the public-only release.
+ const {applicationDefault,cert,getApps,initializeApp}=await import('firebase-admin/app');
  const existing=getApps().find(a=>a.name==='gao-studio');
  if(existing)return existing;
  const privateConfig=process.env.GAO_FIREBASE_SERVICE_ACCOUNT;
@@ -24,10 +24,14 @@ function admin() {
  if(account&&(account.projectId??account.project_id)!==projectId)throw disabled();
  return initializeApp({projectId,credential:account?cert(account):applicationDefault()},'gao-studio');
 }
-export const db=()=>getFirestore(admin());
+export async function db(){
+ const app=await admin();
+ return (await import('firebase-admin/firestore')).getFirestore(app);
+}
 const verified=(u:{uid:string;email?:string;email_verified?:boolean})=>Boolean(process.env.GAO_OWNER_UID&&process.env.GAO_OWNER_EMAIL&&u.uid===process.env.GAO_OWNER_UID&&u.email_verified===true&&u.email?.trim().toLowerCase()===process.env.GAO_OWNER_EMAIL.trim().toLowerCase());
 export async function newSession(idToken:string) {
- const auth=getAuth(admin());
+ const app=await admin();
+ const auth=(await import('firebase-admin/auth')).getAuth(app);
  const user=await auth.verifyIdToken(idToken,true).catch(()=>null);
  if(!user||!verified(user)||Date.now()/1000-user.auth_time>300)throw new StudioError('This account has no studio access.',403);
  return auth.createSessionCookie(idToken,{expiresIn:SESSION_MS});
@@ -35,7 +39,8 @@ export async function newSession(idToken:string) {
 export async function requireOwner(){
  const value=(await cookies()).get(SESSION)?.value;
  if(!value)throw new StudioError('Studio sign-in required.',401);
- const user=await getAuth(admin()).verifySessionCookie(value,true).catch(()=>null);
+ const app=await admin();
+ const user=await (await import('firebase-admin/auth')).getAuth(app).verifySessionCookie(value,true).catch(()=>null);
  if(!user||!verified(user))throw new StudioError('Studio sign-in required.',401);
  return user;
 }
@@ -71,7 +76,7 @@ export function writeClient(){
 // A rolling daily limit, keyed by a one-way email digest. No IP, tracking ID,
 // raw request, location, or analytics profile is stored.
 export async function createInquiry(input:{artworkId:string;title:string;name:string;email:string;message:string}){
- const store=db(), day=new Date().toISOString().slice(0,10);
+ const store=await db(), {FieldValue}=await import('firebase-admin/firestore'), day=new Date().toISOString().slice(0,10);
  const salt=process.env.GAO_INQUIRY_DIGEST_KEY;
  if(!salt||salt.length<32)throw disabled();
  const key=createHmac('sha256',salt).update(day+':'+input.email.toLowerCase()).digest('hex');

@@ -20,7 +20,7 @@ export async function POST(request:Request){
 export async function GET() {
  try{
   await requireOwner();
-  const result=await db().collection('salonInquiries').orderBy('receivedAt','desc').limit(60).get();
+  const result=await (await db()).collection('salonInquiries').orderBy('receivedAt','desc').limit(60).get();
   return json({inquiries:result.docs.map(r=>({id:r.id,...r.data(),receivedAt:r.get('receivedAt')?.toDate().toISOString()}))});
  }catch(err){return error(err);}
 }
@@ -29,7 +29,7 @@ export async function PATCH(request:Request){
   sameOrigin(request);await requireOwner();
   const {id,status}=await body(request);
   if(status!=='read'&&status!=='archived')throw new StudioError('Unknown inbox status.',400);
-  await db().collection('salonInquiries').doc(validId(id)).update({status});
+  await (await db()).collection('salonInquiries').doc(validId(id)).update({status});
   return json({ok:true});
  }catch(err){return error(err);}
 }

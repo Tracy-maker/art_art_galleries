@@ -7,7 +7,6 @@ type Work={_id:string;_rev:string;title:string;overview?:string;slug?:{current:s
 const defs='*[_type=="gallery" && !(_id in path("drafts.**")) && !(_id in path("versions.**"))]';
 const select='{_id,_rev,title,overview,slug,image,content,priceAud,availability,featured,salonVisibility,"imageUrl":image.asset->url}';
 const lookup=(id:string)=>client.withConfig({useCdn:false}).fetch<Work|null>(`${defs}[_id==$id][0]${select}`,{id});
-const drafts=()=>db().collection('salonDrafts');
 const slugify=(title:string)=>title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90);
 type Fields={title:string;overview:string;priceAud:number;availability:string;featured:boolean;imageData?:string};
 function fields(v:Record<string,unknown>):Fields{
@@ -21,20 +20,22 @@ function fields(v:Record<string,unknown>):Fields{
 export async function GET(){
  try{
   await requireOwner();
-  const [works,snap]=await Promise.all([client.withConfig({useCdn:false}).fetch<Work[]>(`${defs}|order(title asc)[0...100]${select}`),drafts().limit(100).get()]);
+  const store=await db(),drafts=store.collection('salonDrafts');
+  const [works,snap]=await Promise.all([client.withConfig({useCdn:false}).fetch<Work[]>(`${defs}|order(title asc)[0...100]${select}`),drafts.limit(100).get()]);
   return json({works,drafts:snap.docs.map(x=>({id:x.id,...x.data()}))});
  }catch(e){return error(e);}
 }
 export async function POST(request:Request) {
  try{
   sameOrigin(request);await requireOwner();
+  const store=await db(),drafts=store.collection('salonDrafts');
   const v=await body(request,820000);
   const id=v.id?validId(v.id):randomUUID();
   if(v.action==='save'){
    const parent=await lookup(id);
-   const current=drafts().doc(id), next=fields(v);
+   const current=drafts.doc(id), next=fields(v);
    const revision=randomUUID();
-   await db().runTransaction(async tx=>{
+   await store.runTransaction(async tx=>{
     const prior=(await tx.get(current)).data();
     if((prior?.revision??null)!==(v.draftRevision??null)||(parent?._rev??null)!==(v.publicRevision??null))throw new StudioError('A newer version exists. Reload before saving.',409);
     if(!next.imageData&&typeof prior?.imageData==='string')next.imageData=prior.imageData;
@@ -44,15 +45,15 @@ export async function POST(request:Request) {
   }
   if(v.action==='discard'){
    if(v.confirm!==true)throw new StudioError('Confirm discard first.',400);
-   await db().runTransaction(async tx=>{
-    const current=drafts().doc(id), snap=await tx.get(current);
+   await store.runTransaction(async tx=>{
+    const current=drafts.doc(id), snap=await tx.get(current);
     if(snap.data()?.revision!==v.draftRevision)throw new StudioError('The draft changed. Reload before discarding.',409);
     tx.delete(current);
    });return json({ok:true});
   }
   if(v.action==='publish'){
    if(v.confirm!==true)throw new StudioError('Confirm publication first.',400);
-   const ref=drafts().doc(id), snap=await ref.get(), draft=snap.data();
+   const ref=drafts.doc(id), snap=await ref.get(), draft=snap.data();
    if(!draft||draft.revision!==v.draftRevision)throw new StudioError('The draft changed. Reload before publishing.',409);
    const parent=await lookup(id);
    if((parent?._rev??null)!==draft.publicRevision)throw new StudioError('The public version changed. Reload before publishing.',409);
@@ -72,7 +73,7 @@ export async function POST(request:Request) {
    const next={...changes,image,salonVisibility:'published' as const};
    if(parent)await writer.patch(id).ifRevisionId(parent._rev).set(next).commit();
    else await writer.create({_id:id,_type:'gallery',...next,slug:{_type:'slug',current:(slugify(next.title)||'artwork')+'-'+id.slice(0,8)}});
-   await db().runTransaction(async tx=>{const latest=await tx.get(ref);if(latest.get('revision')===v.draftRevision)tx.delete(ref);});
+   await store.runTransaction(async tx=>{const latest=await tx.get(ref);if(latest.get('revision')===v.draftRevision)tx.delete(ref);});
    return json({ok:true});
   }
   if(v.action==='unlist'||v.action==='delete'){
