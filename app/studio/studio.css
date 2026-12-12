@@ -1,0 +1,17 @@
+.gao-studio{width:min(100%,68rem);min-height:100dvh;margin-inline:auto;padding:1.25rem;background:#f6f1eb;color:#282024;font:1rem/1.55 system-ui,sans-serif}
+.gao-studio h1,.gao-studio h2,.gao-studio h3{font-family:Georgia,serif;margin:.22em 0;line-height:1.1;font-weight:normal}
+.gao-studio h1{font-size:clamp(2rem,5.6vw,3.7rem)}.gao-studio h2{font-size:clamp(1.8rem,4vw,3rem)}.gao-studio p{margin:.45em 0 .85em}
+.gao-studio .studio-kicker{text-transform:uppercase;font-weight:700;font-size:.72rem;letter-spacing:.14em;color:#705361}
+.gao-studio .studio-top,.gao-studio .studio-bar,.gao-studio .studio-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.gao-studio .studio-tabs,.gao-studio .studio-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+.gao-studio button{background:#4c3040;color:white;border:1px solid #4c3040;font:inherit;padding:.55rem .75rem;min-height:44px;border-radius:.45rem;cursor:pointer}
+.gao-studio button.quiet,.gao-studio .studio-tabs button:not([aria-pressed=true]){background:#fffaf4;color:#402b36;border-color:#cab8b5}
+.gao-studio :focus-visible{outline:3px solid #955b65;outline-offset:2px}.gao-studio button:disabled{opacity:.55;cursor:not-allowed}
+.gao-studio label{display:grid;gap:.25rem;font-weight:600;min-width:0}.gao-studio input:not([type=checkbox]),.gao-studio textarea,.gao-studio select{font:inherit;width:100%;box-sizing:border-box;min-height:44px;border:1px solid #9c8588;border-radius:.35rem;color:#282024;background:#fffaf5;padding:.5rem}.gao-studio textarea{min-height:7rem}
+.gao-studio input[type=checkbox]{width:1.15rem;height:1.15rem}.gao-studio .studio-check{display:flex;align-items:center}
+.gao-studio .studio-signin,.gao-signin{max-width:30rem;margin:12vh auto;padding:1rem}.gao-studio .studio-signin form,.gao-signin form,.gao-studio .studio-editor,.gao-studio .studio-confirm{display:grid;gap:.85rem}
+.gao-studio .studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.gao-studio .studio-row,.gao-studio .studio-inquiry,.gao-studio .studio-confirm,.gao-studio .studio-preview,.gao-studio .studio-notice{background:#fffbf6;border:1px solid #d6c6c2;border-radius:.55rem;padding:.9rem;margin:.8rem 0;overflow-wrap:anywhere}
+.gao-studio small{display:block;color:#624f57}.gao-studio img{max-width:100%;max-height:32rem;object-fit:contain}
+@media(max-width:480px){.gao-studio .studio-bar{align-items:flex-start}.gao-studio .studio-row{align-items:flex-start}.gao-studio .studio-grid{grid-template-columns:1fr}}
+.gao-studio .studio-preview img{width:auto;height:auto}

@@ -1,21 +1,81 @@
 "use client";
-import {useState} from "react";
-import Image from "next/image";
+
 import Link from "next/link";
-import {gallery} from "../lib/interface";
-export default function SalonStage({works}:{works:gallery[]}){
- const [index,setIndex]=useState(0);
- const work=works[index];
- const prev=works.length>1?works[(index+works.length-1)%works.length]:null;
- const next=works.length>2?works[(index+1)%works.length]:null;
- function move(n:number){if(works.length)setIndex(i=>(i+n+works.length)%works.length)}
- return <section className="salon-hero">
- <div className="salon-room" aria-hidden="true"><div className="salon-ceiling"/><div className="salon-column left"/><div className="salon-column right"/><div className="salon-floor"/><div className="salon-light-pool"/><div className="salon-wall-moulding"/><div className="salon-reference-flowers"/></div>
- <div className="salon-hero-copy"><p className="eyebrow"><span className="en">AUGUST GAO · MELBOURNE</span><span className="zh">高航 · 墨尔本</span></p><h1><span className="en">Art<br/><em>Gallery</em></span><span className="zh">艺术画廊</span></h1><div className="salon-rule"/><p className="salon-tagline"><span className="en">A quiet encounter<br/>with light and colour.</span><span className="zh">在光影与色彩中，<br/>遇见生活的诗意。</span></p><Link href="/galleries" className="gallery-cta"><span className="en">Explore the gallery</span><span className="zh">走进展厅</span> →</Link></div>
- <div className="salon-display"><div className="salon-picture-light" aria-hidden="true"/>{prev&&<div className="side-art side-left ornate-frame"><div className="side-canvas"><Image src={prev.imageUrl} fill sizes="150px" alt="" className="painting"/></div></div>}
- {work?<Link className="salon-master-frame ornate-frame" href={`/galleries/${work.slug.current}`}><div className="master-canvas"><Image key={work._id} src={work.imageUrl} alt={work.title} fill priority sizes="(max-width:720px) 85vw, 48vw" className="master-art"/></div></Link>:<div className="salon-no-works"><span className="en">Explore the collection</span><span className="zh">欣赏艺术收藏</span></div>}
- {next&&<div className="side-art side-right ornate-frame"><div className="side-canvas"><Image src={next.imageUrl} fill sizes="150px" alt="" className="painting"/></div></div>}
- {works.length>1&&<div className="salon-pagination"><button onClick={()=>move(-1)} aria-label="Previous artwork">‹</button>{works.map((g,i)=><button key={g._id} className="salon-dot" onClick={()=>setIndex(i)} aria-label={`Artwork ${i+1}`} aria-pressed={i===index}/>)}<button onClick={()=>move(1)} aria-label="Next artwork">›</button></div>}</div>
- <aside className="salon-hero-info"><p className="eyebrow"><span className="en">ON DISPLAY</span><span className="zh">展出作品</span></p>{work&&<><h2>{work.title}</h2><p className="salon-overview">{work.overview}</p><Link href={`/galleries/${work.slug.current}`} className="view-art"><span className="en">Discover the work</span><span className="zh">欣赏作品</span> →</Link></>}<a className="salon-contact" href="mailto:augustehang@gmail.com"><span className="en">Artwork enquiries</span><span className="zh">作品咨询</span> →</a><a className="salon-social" href="https://instagram.com/ha.ng2512?igshid=MzRlODBiNWFlZA==" target="_blank" rel="noopener noreferrer">Instagram</a></aside>
- </section>
+import { useEffect, useRef, useState } from "react";
+import type { PublicArtwork } from "../lib/publicSalon";
+import { artworkFacts, artworkPath } from "../lib/salonPresentation";
+import { ArtworkImage } from "./ArtworkTile";
+
+export default function SalonStage({works}: {works: PublicArtwork[]}) {
+  const rail = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const count = works.length;
+  const artwork = works[index];
+
+  useEffect(() => {
+    const element = rail.current;
+    if (!element) return;
+    let frame = 0;
+    function syncActive() {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const box = element!.getBoundingClientRect();
+        const middle = box.left + box.width / 2;
+        const distances = Array.from(element!.children).map(slide => {
+          const rect = slide.getBoundingClientRect();
+          return Math.abs(rect.left + rect.width / 2 - middle);
+        });
+        if (distances.length) setIndex(distances.indexOf(Math.min(...distances)));
+      });
+    }
+    element.addEventListener("scroll", syncActive, {passive: true});
+    return () => {
+      element.removeEventListener("scroll", syncActive);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [count]);
+
+  function move(to: number) {
+    const next = Math.max(0, Math.min(count - 1, to));
+    const container = rail.current;
+    const slide = container?.children[next];
+    if (!container || !slide) return;
+    const rect = slide.getBoundingClientRect();
+    const box = container.getBoundingClientRect();
+    container.scrollTo({left: container.scrollLeft + rect.left - box.left - (box.width - rect.width) / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    setIndex(next);
+  }
+
+  return <section className="salon-stage" aria-labelledby="salon-home-title">
+    <div className="salon-lead salon-home-lead">
+      <p className="salon-kicker">Original oil paintings · Melbourne</p>
+      <h1 id="salon-home-title">August Gao Art Salon</h1>
+      {count > 1 && <p className="salon-swipe-hint">Swipe to explore ↔</p>}
+    </div>
+    {artwork ? <>
+      <div className="salon-rail" ref={rail} tabIndex={0} role="region" aria-label="Featured paintings"
+        onKeyDown={event => {
+          const key = event.key;
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+          event.preventDefault();
+          move(key === "Home" ? 0 : key === "End" ? count - 1 : index + (key === "ArrowLeft" ? -1 : 1));
+        }}>
+        {works.map((work, i) => <div className="salon-slide salon-frame" key={work._id} aria-label={`${i + 1} of ${count}`}>
+          <ArtworkImage work={work} sizes="(max-width: 640px) 85vw, 900px" priority={i === 0} />
+        </div>)}
+      </div>
+      <div className="salon-stage-controls">
+        {count > 1 && <div className="salon-carousel-nav">
+          <button type="button" onClick={() => move(index - 1)} disabled={index === 0}>← Previous</button>
+          <span aria-live="polite" className="salon-counter">{String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}</span>
+          <button type="button" onClick={() => move(index + 1)} disabled={index === count - 1}>Next →</button>
+        </div>}
+        <div className="salon-caption">
+          <div><h2>{artwork.title}</h2><p>{artworkFacts(artwork).slice(0, 2).map(({value}) => value).join(" · ")}</p></div>
+          <Link className="salon-text-link" href={artworkPath(artwork.slug)}>View artwork ↗</Link>
+        </div>
+      </div>
+    </> : <p className="salon-muted">There are no paintings to display at the moment.</p>}
+  </section>;
 }

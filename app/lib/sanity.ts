@@ -1,4 +1,4 @@
-import { createClient } from "next-sanity";
+import { createClient } from "@sanity/client";
 
 const projectId = 'w3gmnen9';
 const dataset = "production";
